@@ -44,3 +44,10 @@ def render_forecast_results(data: dict):
         st.write(f"Avg Humidity: {day.get('avghumidity', 'N/A')}%")
         st.write(f"Max Wind: {day.get('maxwind_mph', 'N/A')} mph")
         st.write("---")
+
+def render_snapshot_results(data: dict):
+    st.subheader("Snapshot")
+    st.write(f"City: {data.get('city', 'N/A')}")
+    st.write(f"Lat: {data.get('lat', 'N/A')}")
+    st.write(f"Lng: {data.get('lng', 'N/A')}")
+    st.write(f"Created At: {data.get('created_at', 'N/A')}")

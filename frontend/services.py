@@ -23,3 +23,13 @@ def save_snapshot(backend_url: str, payload: dict, timeout: int):
     r = requests.post(f"{backend_url}/save_snapshot", json=payload, timeout=timeout)
     r.raise_for_status()
     return r.json()
+
+def get_snapshots(backend_url: str, timeout: int):
+    r = requests.get(f"{backend_url}/get_snapshots", timeout=timeout)
+    r.raise_for_status()
+    return r.json()
+
+def clear_snapshots(backend_url: str, timeout: int):
+    r = requests.delete(f"{backend_url}/clear_snapshots", timeout=timeout)
+    r.raise_for_status()
+    return r.json()

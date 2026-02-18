@@ -2,7 +2,6 @@ from flask import Blueprint, jsonify, request
 import requests
 from services import geocode_city, fetch_weather, fetch_forecast
 from config import WEATHER_API_KEY
-import os
 from db.supabase_client import get_supabase_client
 
 routes = Blueprint("routes", __name__)
@@ -83,5 +82,29 @@ def save_snapshot():
             }
         result = supabase_client.table("snapshots").insert(row).execute()
         return jsonify(result.data), 201
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
+
+@routes.route("/get_snapshots", methods=["GET"])
+def get_snapshots():
+    supabase_client = get_supabase_client()
+    if not supabase_client:
+        return jsonify({"error": "Supabase client not found"}), 500
+
+    try:
+        result = supabase_client.table("snapshots").select("city, lat, lng, created_at").execute()
+        return jsonify(result.data), 200
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
+
+@routes.route("/clear_snapshots", methods=["DELETE"])
+def clear_snapshots():
+    supabase_client = get_supabase_client()
+    if not supabase_client:
+        return jsonify({"error": "Supabase client not found"}), 500
+
+    try:
+        result = supabase_client.table("snapshots").delete().neq("id", "00000000-0000-0000-0000-000000000000").execute()
+        return jsonify(result.data), 200
     except Exception as e:
         return jsonify({"error": str(e)}), 400
