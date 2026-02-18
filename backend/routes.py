@@ -2,7 +2,8 @@ from flask import Blueprint, jsonify, request
 import requests
 from services import geocode_city, fetch_weather, fetch_forecast
 from config import WEATHER_API_KEY
-from db.supabase_client import get_supabase_client
+from db import db
+from models import Snapshot
 
 routes = Blueprint("routes", __name__)
 
@@ -62,49 +63,30 @@ def get_forecast():
 
 @routes.route("/save_snapshot", methods=["POST"])
 def save_snapshot():
-    supabase_client = get_supabase_client()
-    if not supabase_client:
-        return jsonify({"error": "Supabase client not found"}), 500
-
-    payload = request.get_json()
+    payload = request.get_json(silent=True) or {}
     required = ["city", "lat", "lng", "snapshot_type", "snapshot"]
     missing = [k for k in required if k not in payload]
     if missing:
         return jsonify({"error": f"Missing fields: {', '.join(missing)}"}), 400
 
-    try:
-        row = {
-                "city": payload["city"],
-                "lat": payload["lat"],
-                "lng": payload["lng"],
-                "snapshot_type": payload["snapshot_type"],
-                "snapshot": payload["snapshot"]
-            }
-        result = supabase_client.table("snapshots").insert(row).execute()
-        return jsonify(result.data), 201
-    except Exception as e:
-        return jsonify({"error": str(e)}), 400
+    new_snapshot = Snapshot(
+        city=payload["city"],
+        lat=payload["lat"],
+        lng=payload["lng"],
+        snapshot_type=payload["snapshot_type"],
+        snapshot=payload["snapshot"]
+    )
+    db.session.add(new_snapshot)
+    db.session.commit()
+    return jsonify(new_snapshot.to_json()), 201
 
 @routes.route("/get_snapshots", methods=["GET"])
 def get_snapshots():
-    supabase_client = get_supabase_client()
-    if not supabase_client:
-        return jsonify({"error": "Supabase client not found"}), 500
-
-    try:
-        result = supabase_client.table("snapshots").select("city, lat, lng, created_at").execute()
-        return jsonify(result.data), 200
-    except Exception as e:
-        return jsonify({"error": str(e)}), 400
+    snapshots = Snapshot.query.order_by(Snapshot.created_at.desc()).all()
+    return jsonify([snapshot.to_json() for snapshot in snapshots]), 200 
 
 @routes.route("/clear_snapshots", methods=["DELETE"])
 def clear_snapshots():
-    supabase_client = get_supabase_client()
-    if not supabase_client:
-        return jsonify({"error": "Supabase client not found"}), 500
-
-    try:
-        result = supabase_client.table("snapshots").delete().neq("id", "00000000-0000-0000-0000-000000000000").execute()
-        return jsonify(result.data), 200
-    except Exception as e:
-        return jsonify({"error": str(e)}), 400
+    Snapshot.query.delete()
+    db.session.commit()
+    return jsonify({"message": "All snapshots cleared"}), 200

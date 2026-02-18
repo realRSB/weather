@@ -11,11 +11,7 @@ def fetch_weather(backend_url: str, city_name: str, timeout: int):
     return r.json()
 
 def fetch_forecast(backend_url: str, city_name: str, days: int, timeout: int):
-    r = requests.get(
-        f"{backend_url}/forecast",
-        params={"city": city_name, "days": days},
-        timeout=timeout,
-    )
+    r = requests.get(f"{backend_url}/forecast", params={"city": city_name, "days": days}, timeout=timeout)
     r.raise_for_status()
     return r.json()
 
